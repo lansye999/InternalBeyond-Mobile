@@ -35496,7 +35496,7 @@ async function speakOne(s,lg,tn,sg){
   const mode=(cs.tts==='cloud'&&!cloudDead)?'cloud':(cs.tts==='off'?'off':'sys');
   if(mode==='off'){await new Promise(function(r){setTimeout(r,Math.min(2600,420+s.length*130))});return}
   if(mode==='cloud'){
-    try{await speakCloud((tn?'【语气：'+tn+'】':'')+(sg?'【唱】':'')+s,cs);return}/* 手机端 v713：sg＝这一轮前面唱过，这句也唱 *//* 手机端 v378 同步（v495）：这一句自己的语气 */
+    try{await speakCloud((tn?'【语气：'+tn+'】':'')+(sg?'【唱】':'')+s,cs,lg);return}/* 手机端 v713：sg＝这一轮前面唱过，这句也唱 *//* 手机端 v378 同步（v495）：这一句自己的语气 */
     catch(err){if(String((err&&err.message)||'')==='已打断')return;cloudDead=true;toast('云端音色失败，本次通话改用系统语音：'+String((err&&err.message)||err).slice(0,70))}
   }
   await speakSys(window._ibReactStripM?window._ibReactStripM(s):s,cs,lg);/* 手机端 v378 同步（v495）：系统语音不念句中声音 */
@@ -35536,7 +35536,7 @@ function ttsUrl(ep){
   if(!/\/v\d+[a-z]*$/i.test(u))u+='/v1';
   return u+'/audio/speech';
 }
-async function cloudFetchTTS(s,cs,signal){if(window._ibSingTTS){var _sgA=await window._ibSingTTS(s,cs,signal);if(_sgA)return _sgA}/* 手机端 v712：带【唱】的那条另走拼接那条路（见语气包 _ibSingTTS） */
+async function cloudFetchTTS(s,cs,signal,lg){if(window._ibSingTTS){var _sgA=await window._ibSingTTS(s,cs,signal);if(_sgA)return _sgA}/* 手机端 v712：带【唱】的那条另走拼接那条路（见语气包 _ibSingTTS） */
   const prov=(cs&&cs.provider)||'oai';
   var _tn='';try{var _tm9=String(s||'').match(/^\s*【语气[:：]\s*([^】]{1,6})】\s*/);if(_tm9){_tn=_tm9[1].trim();s=String(s).slice(_tm9[0].length)}else if(window._ibToneHint){_tn=String(window._ibToneHint)}}catch(e){}try{window._ibToneHint=''}catch(e){}var _tone=(typeof window._ibToneMap==='function')?window._ibToneMap(_tn):null;/* 语气：标签只到这里，剥掉再按引擎映射 */if(prov!=='el'){try{if(window._ibReactStripM)s=window._ibReactStripM(s)}catch(e){}}/* 手机端 v712 同步：句中声音只有 ElevenLabs v3 / v4 认，别家剥掉免得念出来 */
   let res;
@@ -35553,7 +35553,7 @@ async function cloudFetchTTS(s,cs,signal){if(window._ibSingTTS){var _sgA=await w
     let base=String(cs.ep||'').trim().replace(/\/+$/,'')||'https://api.minimax.chat';
     if(!/\/v\d+$/i.test(base))base+='/v1';
     const rr0=Math.max(0.5,Math.min(2,parseFloat(cs.rate)||1));
-    res=await fetch(base+'/t2a_v2'+(cs.gid?('?GroupId='+encodeURIComponent(cs.gid)):''),{method:'POST',headers:{'Authorization':'Bearer '+cs.key,'Content-Type':'application/json'},body:JSON.stringify({model:(cs.model||'speech-02-turbo'),text:s,stream:false,voice_setting:Object.assign({voice_id:(cs.voice||'female-shaonv'),speed:rr0},(_tone&&_tone.mm)?{emotion:_tone.mm}:{}),audio_setting:{format:'mp3',sample_rate:32000}}),signal:signal});
+    res=await fetch(base+'/t2a_v2'+(cs.gid?('?GroupId='+encodeURIComponent(cs.gid)):''),{method:'POST',headers:{'Authorization':'Bearer '+cs.key,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({model:(cs.model||'speech-02-turbo'),text:s,stream:false,voice_setting:Object.assign({voice_id:(cs.voice||'female-shaonv'),speed:rr0},(_tone&&_tone.mm)?{emotion:_tone.mm}:{}),audio_setting:{format:'mp3',sample_rate:32000}},((lg==='yue'||(!lg&&cs&&cs.lang==='yue'))?{language_boost:'Chinese,Yue'}:{}))),signal:signal});
   }else if(prov==='az'){
     if(!cs.key)throw new Error('未配置 Azure 密钥');
     let base=String(cs.ep||'').trim().replace(/\/+$/,'');
@@ -35616,11 +35616,11 @@ async function cloudFetchTTS(s,cs,signal){if(window._ibSingTTS){var _sgA=await w
   }
   return await res.arrayBuffer();
 }
-async function speakCloud(s,cs){
+async function speakCloud(s,cs,lg){
   const g=speakGen;/* 代际号：打断/挂断后作废迟到的音频 */
   const ac=new AbortController();ttsAc=ac;const tm=setTimeout(function(){ac.abort()},22000);
   let ab;
-  try{ab=await cloudFetchTTS(s,cs,ac.signal)}
+  try{ab=await cloudFetchTTS(s,cs,ac.signal,lg)}
   catch(err){clearTimeout(tm);if(ttsAc===ac)ttsAc=null;if(g!==speakGen||!isOpen)throw new Error('已打断');
     const ms=String((err&&err.message)||'');
     if(err&&err.name==='AbortError')throw new Error('超时');
@@ -36211,12 +36211,12 @@ async function endCall(reason){
 /* ── 试听（设置页「试听一句」）：走当前音色设置，独立于通话 ── */
 async function testSpeak(ov){/* 手机端：#2 可传入一套合并后的配置试听（每 API 行的「试听这套配置」用） */
   const cs=ov||await loadCALL(true);
-  const s='你好，这是语音通话的试听，一切正常。';
+  const s=(cs.lang==='yue')?'你好，呢个系语音通话嘅试听，一切正常。':'你好，这是语音通话的试听，一切正常。';
   if(cs.tts==='off'){toast('当前选择「仅字幕」，通话中不发声');return}
   if(cs.tts==='cloud'){
     toast('云端合成中…');
     try{
-      const ab=await cloudFetchTTS(s,cs,null);/* v138-c：①与通话同一套多服务商请求 */
+      const ab=await cloudFetchTTS(s,cs,null,cs.lang||'');/* v138-c：①与通话同一套多服务商请求 */
       if(!ab||ab.byteLength<200)throw new Error('返回音频为空');
       const a=new Audio(URL.createObjectURL(new Blob([ab],{type:'audio/mpeg'})));
       try{if(/^(el|ali)$/.test((cs&&cs.provider)||'oai')){const rrT=Math.max(0.5,Math.min(2,parseFloat(cs.rate)||1));if(rrT!==1)a.playbackRate=rrT}}catch(e){}
@@ -36297,7 +36297,7 @@ var IBVB=(function(){
         var hit=cache[msgId];var url=(hit&&hit.key===key)?hit.url:null;
         if(!url){
           el.dataset.st='load';
-          var ab=await window.cloudFetchTTS(text,eff,null);
+          var ab=await window.cloudFetchTTS(text,eff,null,lg);
           if(!ab||ab.byteLength<200)throw new Error('返回音频为空');
           if(hit&&hit.url){try{URL.revokeObjectURL(hit.url)}catch(e){}}
           url=URL.createObjectURL(new Blob([ab],{type:'audio/mpeg'}));
