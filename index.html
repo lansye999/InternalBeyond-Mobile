@@ -6032,7 +6032,7 @@ self.addEventListener(&#x27;fetch&#x27;,function(e){
           <div class="f-group" id="call-preset-sv-g"><button class="btn wide" id="call-preset-sv" type="button">GPT-SoVITS 网关示例</button></div>
           <p class="hint" id="call-cloud-hint">任何 OpenAI 兼容的 /v1/audio/speech 接口都能接：SiliconFlow 的 CosyVoice2、OpenAI 的 tts，自建 GPT-SoVITS 一类网关也行——这就是给「AI 声音」留的口子。请求由应用内浏览器直接发出，接口需允许跨域（CORS）；合成失败会自动回落系统语音。注意：阿里百炼（dashscope）的 CosyVoice 只有 WebSocket 且要求握手头鉴权，浏览器直连不通，别把它的地址填在这里。</p>
         </div>
-        <div class="f-group"><label>朗读语言 <span class="lb-note">（字幕始终中文）</span></label><div class="sel"><select id="call-lang"><option value="">中文（默认）</option><option value="en">英语 English</option><option value="ja">日语 日本語</option><option value="ko">韩语 한국어</option></select></div></div>
+        <div class="f-group"><label>朗读语言 <span class="lb-note">（字幕始终中文）</span></label><div class="sel"><select id="call-lang"><option value="">中文（默认）</option><option value="en">英语 English</option><option value="ja">日语 日本語</option><option value="ko">韩语 한국어</option><option value="yue">粤语 粵語</option></select></div></div>
         <div class="f-row"><div class="f-group"><label>语速</label><div class="sel"><select id="call-rate"><option value="0.85">0.85×</option><option value="1">1×（默认）</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></div></div>
           <div class="f-group"><label>&nbsp;</label><button class="btn wide" id="call-test" type="button">试听一句</button></div></div>
         <div class="tog"><div class="tog-m"><div class="tog-t">语音打断</div><div class="tog-s">TA 说话时你直接开口（持续约半秒）即打断；关掉后只能点波形或打断键。外放误触发多时建议关掉，或戴耳机。</div></div><div class="sw2" id="call-barge"></div></div>
@@ -34491,7 +34491,7 @@ const _VID_INSTR_BLOCK='\n\n【视频通话】对方此刻开着摄像头在跟�
 const _VGIFT_INSTR_BLOCK='\n【送礼物】视频通话里你可以选择送对方礼物——不涉及任何真实支付，它是一份心意和仪式感。在回复末尾输出 <ws_vgift kind=\"heart\"/>：kind 五选一，分量递增——heart 小心心（日常小心意）、bouquet 花束（郑重一点的场合）、fireworks 夏日烟火（隆重，对方屏幕上放烟花）、meteor 流星雨（更华丽隆重，整屏流星划过）、galaxy 银河铁道之夜（最高档礼物，星河与光的列车，极少数时刻）。\n一次一件，每条回复最多一枚标签。用户界面会放出送礼气泡、在聊天里落一张礼物卡、计入本次通话的礼物统计。\n规则：送礼物时说清楚为什么送，让礼物有来处；不要一被索要就送——分量越重越该稀有。\n送礼的选择权在你手上。如果对方很想要某个礼物，而你没有足够对等的理由去赠送，你可以选择和对方用礼物来谈一些有趣的条件，或是让对方满足你的要求——依你们的关系、你想要对方满足你什么要求而定。\n没有标签就没有礼物，不要口头假装送过。';/* 手机端：三档；手机端：礼物一期（仅视频通话进行中且开关开启时拼接注入） */
 const _VID_NOVIS_NOTE='\n（当前接口不接收图片：本通视频通话你收不到任何画面帧或照片，与对方摄像头无关。不要描述或猜测画面、不要说画面黑；需要时说明你这边看不到画面。）';
 const _GCALL_HIST_NOTE='\n【通话标记说明】历史消息里以「[语音通话] 」或「[视频通话] 」开头的，是 {U} 之前在群通话中说出口的话（语音识别成文字，可能有少量同音错别字）；「[语音通话已结束…]」「[视频通话已结束…]」是系统标记，表示那次通话已经挂断，标记之后若附有【通话记录】，那是那次通话的压缩纪要。这些都是过去的事，现在是普通的文字聊天。';
-const _CALL_LANG_NAMES={en:'英语',ja:'日语',ko:'韩语'};const _CALL_LANG_EX={en:'It is a bit cold today.',ja:'今日はちょっと寒いね。',ko:'오늘은 좀 춥네.'};
+const _CALL_LANG_NAMES={en:'英语',ja:'日语',ko:'韩语',yue:'粤语'};const _CALL_LANG_EX={en:'It is a bit cold today.',ja:'今日はちょっと寒いね。',ko:'오늘은 좀 춥네.',yue:'今日有啲凍。'};
 function _callLangClause(l){var n=_CALL_LANG_NAMES[l]||'';return '\n【通话外语模式】本次通话开启了'+n+'朗读：通话中你的每一句话先用中文写出（用作屏幕字幕），随后紧跟同一句的'+n+'版本、整句包在 <ibsay> 与 </ibsay> 之间，例：今天有点冷。<ibsay>'+(_CALL_LANG_EX[l]||'It is a bit cold today.')+'</ibsay>。屏幕只显示中文，<ibsay> 里的'+n+'会被读出来；除这个标签外不要用任何其它标记，也不要单独解释翻译。非通话消息不使用此格式。'}/* v138-c：③外语朗读子句 */
 function _ibVoiceClause(l){
   var n=_CALL_LANG_NAMES[l]||'';
@@ -34740,10 +34740,10 @@ async function _ibclSaveMemM(btn,m){
 function _callEffMerge(cs,fid){
   cs=cs||{};
   var p=fid&&cs.perApi&&cs.perApi[fid];
-  var base=(!p||!p.use)?Object.assign({},cs):Object.assign({},cs,{tts:(p.tts==='cloud'||p.tts==='off')?p.tts:'sys',sysVoice:String(p.sysVoice||''),provider:/^(el|mm|az|ali|doubao)$/.test(p.provider)?p.provider:'oai',ep:String(p.ep||''),key:String(p.key||''),gid:String(p.gid||''),model:String(p.model||''),voice:String(p.voice||''),rate:Math.max(0.5,Math.min(2,parseFloat(p.rate)||1)),lang:(p.lang&&{en:1,ja:1,ko:1}[p.lang])?p.lang:'',vol:(p.vol!=null&&p.vol!=='')?p.vol:cs.vol});
+  var base=(!p||!p.use)?Object.assign({},cs):Object.assign({},cs,{tts:(p.tts==='cloud'||p.tts==='off')?p.tts:'sys',sysVoice:String(p.sysVoice||''),provider:/^(el|mm|az|ali|doubao)$/.test(p.provider)?p.provider:'oai',ep:String(p.ep||''),key:String(p.key||''),gid:String(p.gid||''),model:String(p.model||''),voice:String(p.voice||''),rate:Math.max(0.5,Math.min(2,parseFloat(p.rate)||1)),lang:(p.lang&&{en:1,ja:1,ko:1,yue:1}[p.lang])?p.lang:'',vol:(p.vol!=null&&p.vol!=='')?p.vol:cs.vol});
   base.vol=Math.max(0.1,Math.min(1,parseFloat(base.vol)||1));
   base.vbOn=!!(p&&p.vbOn);
-  base.vbLang=(p&&p.vbLang&&{en:1,ja:1,ko:1}[p.vbLang])?p.vbLang:'';
+  base.vbLang=(p&&p.vbLang&&{en:1,ja:1,ko:1,yue:1}[p.vbLang])?p.vbLang:'';
   return base;
 }
 /* ═══ 手机端：语音通话（Call）模块 ═══ */
@@ -35198,7 +35198,7 @@ async function openCall(opts){
   if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){asrOff=true;toast(window.isSecureContext?'此环境不支持麦克风——转打字模式':'非 HTTPS 环境浏览器禁用麦克风——转打字模式')}/* 手机端：#5 降级而非拒绝进入 */
   cfg=c;threadId=_activeThread?_activeThread.id:'';myKey=_keyOf(cfg.id,threadId);_spkFid='';_spkNm='';_capNm='';_voiceFid='';/* 手机端 */
   ensureUI();if(!built){toast('通话界面初始化失败');return}
-  const _efO=_callEffMerge(cs,c.id);langMode=(_efO.lang&&{en:1,ja:1,ko:1}[_efO.lang])?_efO.lang:'';if(c._group)langMode='';rawCur=0;_confSig='';/* v138-c：③④；手机端：#2 外语模式按该 API 有效值 */
+  const _efO=_callEffMerge(cs,c.id);langMode=(_efO.lang&&{en:1,ja:1,ko:1,yue:1}[_efO.lang])?_efO.lang:'';if(c._group)langMode='';rawCur=0;_confSig='';/* v138-c：③④；手机端：#2 外语模式按该 API 有效值 */
   try{UI.conf.hidden=true;UI.conf.innerHTML='';UI.type.hidden=true;UI.typeIn.value=''}catch(e){}
   /* 用户手势内解锁：AudioContext 静音一帧 + 预热 speechSynthesis */
   try{if(!ctx||ctx.state==='closed')ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){ctx=null}
@@ -35511,14 +35511,15 @@ function speakSys(s,cs,lg){
     const fin=function(){if(done)return;done=true;clearTimeout(tm);res()};
     let u;
     try{u=new SpeechSynthesisUtterance(s)}catch(e){sysDead=true;fin();return}
-    const LMAP={en:'en-US',ja:'ja-JP',ko:'ko-KR'};
+    const LMAP={en:'en-US',ja:'ja-JP',ko:'ko-KR',yue:'zh-HK'};
     u.lang=(lg&&LMAP[lg])?LMAP[lg]:'zh-CN';u.volume=Math.max(0.1,Math.min(1,parseFloat(cs.vol)||1));/* v138-c：③外语句按语种发音 *//* 手机端：#1 音量随有效配置 */
     u.rate=Math.max(0.5,Math.min(2,parseFloat(cs.rate)||1));
     try{const vs=speechSynthesis.getVoices()||[];
       let v=null;
       if(cs.sysVoice)v=vs.find(function(x){return x&&(x.voiceURI===cs.sysVoice||x.name===cs.sysVoice)})||null;
       if(lg){const pf=u.lang.slice(0,2).toLowerCase();
-        if(!(v&&String(v.lang||'').toLowerCase().indexOf(pf)===0))v=vs.find(function(x){return x&&String(x.lang||'').toLowerCase().indexOf(pf)===0})||null;
+        if(lg==='yue'&&!(v&&/yue|hk/i.test(String(v.lang||''))))v=vs.find(function(x){return x&&/yue|hk/i.test(String(x.lang||''))})||null;
+        else if(!(v&&String(v.lang||'').toLowerCase().indexOf(pf)===0))v=vs.find(function(x){return x&&String(x.lang||'').toLowerCase().indexOf(pf)===0})||null;
       }
       if(v)u.voice=v;
     }catch(e){}
@@ -36287,7 +36288,7 @@ var IBVB=(function(){
     cur=null;
   }
   async function synthPlay(el,text,eff,lg,msgId,durEl){
-    var LMAP={en:'en-US',ja:'ja-JP',ko:'ko-KR'};
+    var LMAP={en:'en-US',ja:'ja-JP',ko:'ko-KR',yue:'zh-HK'};
     try{var _tq=String(text||'').match(/^\s*【语气[:：]\s*([^】]{1,6})】\s*/);if(_tq){window._ibToneHint=_tq[1].trim();text=String(text).slice(_tq[0].length)}}catch(e){}/* 语气标签只给合成端：不念、不进时长与缓存键 */
     var vol=Math.max(0.1,Math.min(1,parseFloat(eff.vol)||1));
     if(eff.tts==='cloud'&&typeof window.cloudFetchTTS==='function'){
@@ -36320,7 +36321,8 @@ var IBVB=(function(){
       try{var vs=speechSynthesis.getVoices()||[];var v=null;
         if(eff.sysVoice)v=vs.find(function(x){return x&&(x.voiceURI===eff.sysVoice||x.name===eff.sysVoice)})||null;
         var pf=u.lang.slice(0,2).toLowerCase();
-        if(!(v&&String(v.lang||'').toLowerCase().indexOf(pf)===0))v=vs.find(function(x){return x&&String(x.lang||'').toLowerCase().indexOf(pf)===0})||v;
+        if(lg==='yue'&&!(v&&/yue|hk/i.test(String(v.lang||''))))v=vs.find(function(x){return x&&/yue|hk/i.test(String(x.lang||''))})||v;
+        else if(!(v&&String(v.lang||'').toLowerCase().indexOf(pf)===0))v=vs.find(function(x){return x&&String(x.lang||'').toLowerCase().indexOf(pf)===0})||v;
         if(v)u.voice=v;
       }catch(e){}
       u.onend=function(){if(cur&&cur.u===u){cur=null;el.dataset.st='idle'}};
@@ -36782,7 +36784,7 @@ function _ibcsDetVb(fid){
   const ov=$('ib-callset');if(!ov)return;const box=ov.querySelector('#ibcs-d-vb');if(!box)return;
   const p=_ibcsP(fid);
   box.innerHTML='<div class="tog"><div class="tog-m"><div class="tog-t">启用语音条</div><div class="tog-s">开启后 TA 可在消息末尾附一条可点播的语音条。切换后 TA 的下一条消息重建一次提示缓存。</div></div><div class="sw2" id="ibcs-d-vbon"></div></div>'
-   +'<div class="f-group" style="margin:12px 0 0"><label>语音条语言</label><div class="sel"><select id="ibcs-d-vblang"><option value="">原声（播放消息本身）</option><option value="en">English（气泡中文，语音条英语）</option><option value="ja">日本語（气泡中文，语音条日语）</option><option value="ko">한국어（气泡中文，语音条韩语）</option></select></div></div>'
+   +'<div class="f-group" style="margin:12px 0 0"><label>语音条语言</label><div class="sel"><select id="ibcs-d-vblang"><option value="">原声（播放消息本身）</option><option value="en">English（气泡中文，语音条英语）</option><option value="ja">日本語（气泡中文，语音条日语）</option><option value="ko">한국어（气泡中文，语音条韩语）</option><option value="yue">粵語（气泡中文，语音条粤语）</option></select></div></div>'
    +'<button class="btn wide" type="button" id="ibcs-d-vbtest" style="margin:10px 0 12px">试听语音条</button>';
   const sw=box.querySelector('#ibcs-d-vbon');sw2(sw,!!p.vbOn);
   sw.addEventListener('click',async function(){
@@ -36790,14 +36792,14 @@ function _ibcsDetVb(fid){
     toast(pp.vbOn?'语音条已开启（TA 的下一条消息重建一次缓存）':'语音条已关闭（TA 的下一条消息重建一次缓存）');
   });
   const sel=box.querySelector('#ibcs-d-vblang');
-  sel.value=(p.vbLang&&{en:1,ja:1,ko:1}[p.vbLang])?p.vbLang:'';
+  sel.value=(p.vbLang&&{en:1,ja:1,ko:1,yue:1}[p.vbLang])?p.vbLang:'';
   sel.addEventListener('change',async function(e2){
-    await loadCALL();const pp=_ibcsP(fid);pp.vbLang=({en:1,ja:1,ko:1}[e2.target.value])?e2.target.value:'';await saveCALL();
+    await loadCALL();const pp=_ibcsP(fid);pp.vbLang=({en:1,ja:1,ko:1,yue:1}[e2.target.value])?e2.target.value:'';await saveCALL();
     toast(pp.vbLang?'语音条改为外语版（TA 的下一条消息重建一次缓存）':'语音条恢复原声（TA 的下一条消息重建一次缓存）');
   });
   box.querySelector('#ibcs-d-vbtest').addEventListener('click',async function(){
     await loadCALL();const eff=_callEffMerge(_callS,fid);const lg=eff.vbLang||'';
-    const SAMP={'':'你好呀，这就是语音条的效果。',en:'Hey, this is how the voice memo sounds.',ja:'ねえ、ボイスメッセージはこんな感じだよ。',ko:'안녕, 음성 메시지는 이런 느낌이야.'};
+    const SAMP={'':'你好呀，这就是语音条的效果。',en:'Hey, this is how the voice memo sounds.',ja:'ねえ、ボイスメッセージはこんな感じだよ。',ko:'안녕, 음성 메시지는 이런 느낌이야.',yue:'喂，呢个就係语音条嘅效果啦。'};
     try{if(window.IBVB&&IBVB.say)IBVB.say(SAMP[lg]||SAMP[''],eff,lg);else toast('语音条播放器未就绪')}catch(e){toast('试听失败')}
   });
 }
@@ -36838,7 +36840,7 @@ function _ibcsFillEd(ed,fid){
    +'<div class="f-group"><label>模型</label><input data-k="model" placeholder="FunAudioLLM/CosyVoice2-0.5B"></div>'
    +'<div class="f-group"><label>音色（voice）</label><input data-k="voice" placeholder="CosyVoice2 写 模型:音色；ElevenLabs 填 voice_id"></div>'
    +'</div>'
-   +'<div class="f-row"><div class="f-group"><label>朗读语言</label><div class="sel"><select data-k="lang"><option value="">中文（默认）</option><option value="en">英语 English</option><option value="ja">日语 日本語</option><option value="ko">韩语 한국어</option></select></div></div>'
+   +'<div class="f-row"><div class="f-group"><label>朗读语言</label><div class="sel"><select data-k="lang"><option value="">中文（默认）</option><option value="en">英语 English</option><option value="ja">日语 日本語</option><option value="ko">韩语 한국어</option><option value="yue">粤语 粵語</option></select></div></div>'
    +'<div class="f-group"><label>语速</label><div class="sel"><select data-k="rate"><option value="0.85">0.85×</option><option value="1">1×（默认）</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></div></div>'
    +'<div class="f-group"><label>音量</label><div class="sel"><select data-k="vol"><option value="1">100%</option><option value="0.8">80%</option><option value="0.6">60%</option><option value="0.4">40%</option></select></div></div></div>'/* 手机端：#1 每 AI 音量 */
    +'<button class="btn wide" type="button" data-k="test">试听这套配置</button>';
@@ -39218,7 +39220,7 @@ function registry(){var m=mp(),rows=[];if(!m)return rows;
   rows.sort(function(a,b){var ord=function(p){return p.indexOf('ui.')===0?0:p.indexOf('helper')===0?1:(p.indexOf('api.')===0||p.indexOf('call.')===0||p.indexOf('perAi.')===0)?3:2};var ka=ord(a.path),kb=ord(b.path);return ka-kb||a.path.localeCompare(b.path)});/* 手机端：全局项排在每好友项之前，好友多时不再被截掉 */
   return rows.slice(0,320)}
 function fmt(v){return typeof v==='boolean'?(v?'开':'关'):(v===''?'空':String(v))}
-var WORD={light:'浅',dark:'深',glass:'玻璃',frost:'磨砂',frostw:'磨砂白',frostb:'磨砂黑',gray:'磨砂灰',ink:'墨',brick:'砖',classic:'经典滚动',full:'整行',half:'半宽',low:'半宽矮款',mini:'迷你',ring:'仪表环',bars:'七日柱',serif:'衬线',wall:'随壁纸',w:'白',b:'黑',mid:'中',clean:'排版净化',none:'不处理',en:'英语',ja:'日语',ko:'韩语',true:'开',false:'关',hide:'隐藏',acc:'强调色',tall:'加高',free:'不限'};/* v258-p */
+var WORD={light:'浅',dark:'深',glass:'玻璃',frost:'磨砂',frostw:'磨砂白',frostb:'磨砂黑',gray:'磨砂灰',ink:'墨',brick:'砖',classic:'经典滚动',full:'整行',half:'半宽',low:'半宽矮款',mini:'迷你',ring:'仪表环',bars:'七日柱',serif:'衬线',wall:'随壁纸',w:'白',b:'黑',mid:'中',clean:'排版净化',none:'不处理',en:'英语',ja:'日语',ko:'韩语',yue:'粤语',true:'开',false:'关',hide:'隐藏',acc:'强调色',tall:'加高',free:'不限'};/* v258-p */
 function friendly(lb,v){var head=lb.split('：')[0].split('（')[0],name=head.replace(/\s*(px|%)\s*$/,'').trim(),unit=/\bpx\b/.test(head)?'px':(/%/.test(head)?'%':'');
   if(typeof v==='boolean')return name+'＝'+(v?'开':'关');
   var vs=(v===''||v==null)?'空':String(v),hit='',opts=lb.indexOf('：')>0?lb.slice(lb.indexOf('：')+1):'';
@@ -39226,7 +39228,7 @@ function friendly(lb,v){var head=lb.split('：')[0].split('（')[0],name=head.re
   if(!hit&&vs==='空')hit='默认';if(!hit&&WORD[vs])hit=WORD[vs];
   return name+'＝'+(hit||(vs+(unit&&/^-?\d+(\.\d+)?$/.test(vs)?unit:'')))}/* 设置清单用：值翻成人话、不露路径 */
 var API_F=[['temperature','温度（0-2）','number'],['streaming','流式回复','boolean'],['thinkingEnabled','启用思路笔记','boolean'],['thinkNote',"启用内心独白",'boolean'],['promptCache','提示缓存','boolean'],['cacheTtl1h','缓存保留 1 小时','boolean'],['vision','图像识别','boolean'],['webSearch','联网搜索','boolean'],['memWrite','记忆库写入','boolean'],['imageGen','图像生成','boolean'],['autoMem','Auto Memory','boolean']];
-var CALL_F=[['vbOn','语音条','boolean'],['vbLang','语音条语言：空=原声 / en / ja / ko','string'],['procall','允许主动来电','boolean']];
+var CALL_F=[['vbOn','语音条','boolean'],['vbLang','语音条语言：空=原声 / en / ja / ko / yue','string'],['procall','允许主动来电','boolean']];
 var OUT_F=['maxContinues','maxTokens','toolRounds','btCap','wsRounds'];
 function outRows(rows){var o=null;try{if(typeof _out!=='undefined'&&_out)o=_out}catch(e){}if(!o)return;OUT_F.forEach(function(k){var v=o[k];v=(v==null||v==='')?(k==='maxContinues'?3:k==='toolRounds'?2:k==='wsRounds'?3:k==='btCap'?4:0):Number(v);if(!isFinite(v))v=0;rows.push({path:'out.'+k,val:v,type:'number'})})}/* 手机端：输出与续写 / 工具调用（apiSettings.outputSettings） */
 var PERAI_F={traces:'能查我的行迹（Map → 行迹 → 设置）',hist:'上下文条数（每次携带的最近消息数）',grp:'群聊上下文条数',posts:'读取公开日志篇数（0 不读 / -1 仅提供权限）',hbOff:'不参与定时推送',tone:'语气（语音条：TA 给每条语音条标情绪，默认关）'};
@@ -39242,7 +39244,7 @@ async function write(path,v){var m=mp();
   if(path==='ui.scrollColor'||path==='ui.envColor'||path==='ui.cardShadow'||path==='pay.cardColor'||path==='ui.navIco'||path==='ui.navSel'||path==='ui.navBar'||path==='ui.navFoot'||path==='ui.navDisc'||path==='ui.deskIco'||path==='ui.vinylColor'||path==='ui.calLine'||path==='ui.cvhAlpha'||path==='ui.cvhBlur'||path==='ui.feedAlpha'||path==='ui.feedBlur'||path==='ui.roomAlpha'||path==='ui.roomBlur'){if(!m)throw new Error('设置未加载');if(path==='pay.cardColor'){m.pay=m.pay||{on:false,cap:200,payees:[]};if(v)m.pay.cardColor=v;else delete m.pay.cardColor}else{m.ui=m.ui||{};var uk=path.slice(3);if(v===''||v===false||v==null)delete m.ui[uk];else m.ui[uk]=v}await save();applyAll();try{if(window._ibVisual3){window._ibVisual3.apply();window._ibVisual3.draw()}}catch(e){}return}
   if(path.indexOf('ui.gz.')===0){if(!m)throw new Error('设置未加载');var zk=path.slice(6);m.ui=m.ui||{};var g=Object.assign({},(m.ui.gz&&typeof m.ui.gz==='object')?m.ui.gz:{});if(v)g[zk]=v;else delete g[zk];if(Object.keys(g).length)m.ui.gz=g;else delete m.ui.gz;await save();applyAll();try{if(typeof _uvGzDraw==='function')_uvGzDraw()}catch(e){}return}/* v265-p：分区玻璃换新对象再落库（主题方案槽存的是同一引用，就地改会连方案一起改），卡上色盘随之重画 */
   if(path.indexOf('api.')===0){var pa=path.slice(4),ix=pa.indexOf('.'),id=pa.slice(0,ix),f=pa.slice(ix+1);var c=cfgsLive().filter(function(x){return x.id===id})[0];if(!c)throw new Error('没有这个 API');if(f==='temperature'){v=Math.max(0,Math.min(2,Number(v)))}if(f==='thinkingEnabled'||f==='thinkNote'){var on9=(v===true||v==='true'||v===1||v==='1'),isN9=(f==='thinkNote');if(on9){c.thinkingEnabled=true;c.thinkNote=isN9}else if(!!(c.thinkingEnabled&&c.thinkNote)===isN9){c.thinkingEnabled=false;c.thinkNote=false}}else c[f]=v;await dbPut('apiConfigs',c);try{if(typeof renderFriends==='function')renderFriends()}catch(e){}try{if(typeof renderApiList==='function')renderApiList()}catch(e){}return}
-  if(path.indexOf('call.')===0){var pc=path.slice(5),ic=pc.indexOf('.'),cid=pc.slice(0,ic),cf=pc.slice(ic+1);if(cf==='vbLang'&&['','en','ja','ko'].indexOf(String(v))<0)throw new Error('语音条语言只能是空 / en / ja / ko');await loadCALL();var pp=_ibcsP(cid);pp[cf]=(cf==='vbLang')?String(v||''):(v?1:0);await saveCALL();return}
+  if(path.indexOf('call.')===0){var pc=path.slice(5),ic=pc.indexOf('.'),cid=pc.slice(0,ic),cf=pc.slice(ic+1);if(cf==='vbLang'&&['','en','ja','ko','yue'].indexOf(String(v))<0)throw new Error('语音条语言只能是空 / en / ja / ko / yue');await loadCALL();var pp=_ibcsP(cid);pp[cf]=(cf==='vbLang')?String(v||''):(v?1:0);await saveCALL();return}
   if(path.indexOf('out.')===0){var ko=path.slice(4);if(typeof loadOUT!=='function')throw new Error('这项在本机不可用');await loadOUT();if(ko==='maxContinues')_out.maxContinues=Math.max(0,Math.min(10,parseInt(v,10)||0));else if(ko==='maxTokens')_out.maxTokens=Math.max(0,parseInt(v,10)||0);else if(ko==='toolRounds')_out.toolRounds=Math.max(0,Math.min(5,parseInt(v,10)||0));else if(ko==='btCap')_out.btCap=Math.max(0,Math.min(10,parseInt(v,10)||0));else if(ko==='wsRounds')_out.wsRounds=Math.max(0,Math.min(10,parseInt(v,10)||0));else throw new Error('设置表里没有 '+path);await dbPut('apiSettings',_out);return}
   if(path.indexOf('local.')===0){var k=path.slice(6);try{localStorage.setItem(k,typeof v==='boolean'?(v?'1':'0'):String(v))}catch(e){}if(k==='ib_reduce'){if(m){m.ui=m.ui||{};m.ui.reduce=!!v}document.body.classList.toggle('ib-reduce',!!v)}}
   else{if(!m)throw new Error('设置未加载');var ps=path.split('.'),o=m;for(var i=0;i<ps.length-1;i++){o[ps[i]]=o[ps[i]]||{};o=o[ps[i]]}o[ps[ps.length-1]]=v;if(path==='ui.reduce'){try{localStorage.setItem('ib_reduce',v?'1':'0')}catch(e){}document.body.classList.toggle('ib-reduce',!!v)}}
