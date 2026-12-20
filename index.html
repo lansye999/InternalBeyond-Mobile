@@ -6033,7 +6033,7 @@ self.addEventListener(&#x27;fetch&#x27;,function(e){
           <p class="hint" id="call-cloud-hint">任何 OpenAI 兼容的 /v1/audio/speech 接口都能接：SiliconFlow 的 CosyVoice2、OpenAI 的 tts，自建 GPT-SoVITS 一类网关也行——这就是给「AI 声音」留的口子。请求由应用内浏览器直接发出，接口需允许跨域（CORS）；合成失败会自动回落系统语音。注意：阿里百炼（dashscope）的 CosyVoice 只有 WebSocket 且要求握手头鉴权，浏览器直连不通，别把它的地址填在这里。</p>
         </div>
         <div class="f-group"><label>朗读语言 <span class="lb-note">（字幕始终中文）</span></label><div class="sel"><select id="call-lang"><option value="">中文（默认）</option><option value="en">英语 English</option><option value="ja">日语 日本語</option><option value="ko">韩语 한국어</option><option value="yue">粤语 粵語</option></select></div></div>
-        <div class="f-row"><div class="f-group"><label>语速</label><div class="sel"><select id="call-rate"><option value="0.85">0.85×</option><option value="1">1×（默认）</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></div></div>
+        <div class="f-row"><div class="f-group"><label>语速</label><div class="sel"><select id="call-rate"><option value="0.85">0.85×</option><option value="0.9">0.9×</option><option value="1">1×（默认）</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></div></div>
           <div class="f-group"><label>&nbsp;</label><button class="btn wide" id="call-test" type="button">试听一句</button></div></div>
         <div class="tog"><div class="tog-m"><div class="tog-t">语音打断</div><div class="tog-s">TA 说话时你直接开口（持续约半秒）即打断；关掉后只能点波形或打断键。外放误触发多时建议关掉，或戴耳机。</div></div><div class="sw2" id="call-barge"></div></div>
         <div class="tog"><div class="tog-m"><div class="tog-t">通话心跳</div><div class="tog-s">通话里你和 TA 都安静超过下面的间隔（再随机多等 0～90%，偶尔更久，不像闹钟一样准点）时，TA 会主动说一句话——和定时推送走同一条侧路：单独生成、落成 TA 的主动消息，不伪造你的发言、不改 system、历史只追加。你一开口（说话或打字）计数清零；连续 10 句都没等到你说话就不再开口，直到你再次说话。识别、思考与朗读进行中不触发。</div></div><div class="sw2" id="call-hb"></div></div><!-- v174：①通话心跳 -->
@@ -34744,6 +34744,9 @@ function _callEffMerge(cs,fid){
   base.vol=Math.max(0.1,Math.min(1,parseFloat(base.vol)||1));
   base.vbOn=!!(p&&p.vbOn);
   base.vbLang=(p&&p.vbLang&&{en:1,ja:1,ko:1,yue:1}[p.vbLang])?p.vbLang:'';
+  base.vbVoice=(p&&p.vbVoice)?String(p.vbVoice).trim():'';
+  base.vbModel=(p&&p.vbModel)?String(p.vbModel).trim():'';
+  base.vbRate=(p&&p.vbRate&&isFinite(parseFloat(p.vbRate))&&parseFloat(p.vbRate)>0)?Math.max(0.5,Math.min(2,parseFloat(p.vbRate))):0;
   return base;
 }
 /* ═══ 手机端：语音通话（Call）模块 ═══ */
@@ -36293,7 +36296,7 @@ var IBVB=(function(){
     var vol=Math.max(0.1,Math.min(1,parseFloat(eff.vol)||1));
     if(eff.tts==='cloud'&&typeof window.cloudFetchTTS==='function'){
       try{
-        var key=String(eff.provider||'')+'|'+String(eff.voice||'')+'|'+String(eff.model||'')+'|'+lg+'|'+text.length;
+        var key=String(eff.provider||'')+'|'+String(eff.voice||'')+'|'+String(eff.model||'')+'|'+lg+'|'+String(eff.rate||1)+'|'+text.length;
         var hit=cache[msgId];var url=(hit&&hit.key===key)?hit.url:null;
         if(!url){
           el.dataset.st='load';
@@ -36356,6 +36359,9 @@ var IBVB=(function(){
       stop();
       try{
         var eff=_callEffMerge(await loadCALL(true),(m&&m.friendId)||'');
+        if(eff.vbVoice)eff.voice=eff.vbVoice;
+        if(eff.vbModel)eff.model=eff.vbModel;
+        if(eff.vbRate)eff.rate=eff.vbRate;
         var lg=hasTx?(eff.vbLang||''):'';
         var text=hasTx?vb.t:plain(m);
         if(!text){toast('这条消息没有可朗读的内容');return}
@@ -36785,6 +36791,8 @@ function _ibcsDetVb(fid){
   const p=_ibcsP(fid);
   box.innerHTML='<div class="tog"><div class="tog-m"><div class="tog-t">启用语音条</div><div class="tog-s">开启后 TA 可在消息末尾附一条可点播的语音条。切换后 TA 的下一条消息重建一次提示缓存。</div></div><div class="sw2" id="ibcs-d-vbon"></div></div>'
    +'<div class="f-group" style="margin:12px 0 0"><label>语音条语言</label><div class="sel"><select id="ibcs-d-vblang"><option value="">原声（播放消息本身）</option><option value="en">English（气泡中文，语音条英语）</option><option value="ja">日本語（气泡中文，语音条日语）</option><option value="ko">한국어（气泡中文，语音条韩语）</option><option value="yue">粵語（气泡中文，语音条粤语）</option></select></div></div>'
+   +'<div class="f-row" style="margin:12px 0 0"><div class="f-group"><label>语音条模型</label><input id="ibcs-d-vbmodel" placeholder="留空＝跟随通话"></div><div class="f-group"><label>语音条音色</label><input id="ibcs-d-vbvoice" placeholder="留空＝跟随通话"></div></div>'
+   +'<div class="f-group" style="margin:12px 0 0"><label>语音条语速</label><div class="sel"><select id="ibcs-d-vbrate"><option value="">跟随通话</option><option value="0.85">0.85×</option><option value="0.9">0.9×</option><option value="1">1×</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></div></div>'
    +'<button class="btn wide" type="button" id="ibcs-d-vbtest" style="margin:10px 0 12px">试听语音条</button>';
   const sw=box.querySelector('#ibcs-d-vbon');sw2(sw,!!p.vbOn);
   sw.addEventListener('click',async function(){
@@ -36797,8 +36805,11 @@ function _ibcsDetVb(fid){
     await loadCALL();const pp=_ibcsP(fid);pp.vbLang=({en:1,ja:1,ko:1,yue:1}[e2.target.value])?e2.target.value:'';await saveCALL();
     toast(pp.vbLang?'语音条改为外语版（TA 的下一条消息重建一次缓存）':'语音条恢复原声（TA 的下一条消息重建一次缓存）');
   });
+  const vbM=box.querySelector('#ibcs-d-vbmodel');if(vbM){vbM.value=p.vbModel||'';vbM.addEventListener('change',async function(e2){await loadCALL();const pp=_ibcsP(fid);pp.vbModel=String(e2.target.value||'').trim();await saveCALL();toast(pp.vbModel?'语音条模型已单独设置（下一条消息重建一次缓存）':'语音条模型恢复跟随通话')})}
+  const vbV=box.querySelector('#ibcs-d-vbvoice');if(vbV){vbV.value=p.vbVoice||'';vbV.addEventListener('change',async function(e2){await loadCALL();const pp=_ibcsP(fid);pp.vbVoice=String(e2.target.value||'').trim();await saveCALL();toast(pp.vbVoice?'语音条音色已单独设置（下一条消息重建一次缓存）':'语音条音色恢复跟随通话')})}
+  const vbR=box.querySelector('#ibcs-d-vbrate');if(vbR){vbR.value=p.vbRate?String(p.vbRate):'';vbR.addEventListener('change',async function(e2){await loadCALL();const pp=_ibcsP(fid);pp.vbRate=e2.target.value?Math.max(0.5,Math.min(2,parseFloat(e2.target.value)||1)):0;await saveCALL();toast(pp.vbRate?'语音条语速已单独设置':'语音条语速恢复跟随通话')})}
   box.querySelector('#ibcs-d-vbtest').addEventListener('click',async function(){
-    await loadCALL();const eff=_callEffMerge(_callS,fid);const lg=eff.vbLang||'';
+    await loadCALL();const eff=_callEffMerge(_callS,fid);if(eff.vbVoice)eff.voice=eff.vbVoice;if(eff.vbModel)eff.model=eff.vbModel;if(eff.vbRate)eff.rate=eff.vbRate;const lg=eff.vbLang||'';
     const SAMP={'':'你好呀，这就是语音条的效果。',en:'Hey, this is how the voice memo sounds.',ja:'ねえ、ボイスメッセージはこんな感じだよ。',ko:'안녕, 음성 메시지는 이런 느낌이야.',yue:'喂，呢个就係语音条嘅效果啦。'};
     try{if(window.IBVB&&IBVB.say)IBVB.say(SAMP[lg]||SAMP[''],eff,lg);else toast('语音条播放器未就绪')}catch(e){toast('试听失败')}
   });
@@ -36841,7 +36852,7 @@ function _ibcsFillEd(ed,fid){
    +'<div class="f-group"><label>音色（voice）</label><input data-k="voice" placeholder="CosyVoice2 写 模型:音色；ElevenLabs 填 voice_id"></div>'
    +'</div>'
    +'<div class="f-row"><div class="f-group"><label>朗读语言</label><div class="sel"><select data-k="lang"><option value="">中文（默认）</option><option value="en">英语 English</option><option value="ja">日语 日本語</option><option value="ko">韩语 한국어</option><option value="yue">粤语 粵語</option></select></div></div>'
-   +'<div class="f-group"><label>语速</label><div class="sel"><select data-k="rate"><option value="0.85">0.85×</option><option value="1">1×（默认）</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></div></div>'
+   +'<div class="f-group"><label>语速</label><div class="sel"><select data-k="rate"><option value="0.85">0.85×</option><option value="0.9">0.9×</option><option value="1">1×（默认）</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></div></div>'
    +'<div class="f-group"><label>音量</label><div class="sel"><select data-k="vol"><option value="1">100%</option><option value="0.8">80%</option><option value="0.6">60%</option><option value="0.4">40%</option></select></div></div></div>'/* 手机端：#1 每 AI 音量 */
    +'<button class="btn wide" type="button" data-k="test">试听这套配置</button>';
   const V=function(k){return ed.querySelector('[data-k="'+k+'"]')};
@@ -39228,7 +39239,7 @@ function friendly(lb,v){var head=lb.split('：')[0].split('（')[0],name=head.re
   if(!hit&&vs==='空')hit='默认';if(!hit&&WORD[vs])hit=WORD[vs];
   return name+'＝'+(hit||(vs+(unit&&/^-?\d+(\.\d+)?$/.test(vs)?unit:'')))}/* 设置清单用：值翻成人话、不露路径 */
 var API_F=[['temperature','温度（0-2）','number'],['streaming','流式回复','boolean'],['thinkingEnabled','启用思路笔记','boolean'],['thinkNote',"启用内心独白",'boolean'],['promptCache','提示缓存','boolean'],['cacheTtl1h','缓存保留 1 小时','boolean'],['vision','图像识别','boolean'],['webSearch','联网搜索','boolean'],['memWrite','记忆库写入','boolean'],['imageGen','图像生成','boolean'],['autoMem','Auto Memory','boolean']];
-var CALL_F=[['vbOn','语音条','boolean'],['vbLang','语音条语言：空=原声 / en / ja / ko / yue','string'],['procall','允许主动来电','boolean']];
+var CALL_F=[['vbOn','语音条','boolean'],['vbLang','语音条语言：空=原声 / en / ja / ko / yue','string'],['vbModel','语音条模型（空=跟随通话）','string'],['vbVoice','语音条音色（空=跟随通话）','string'],['vbRate','语音条语速（0=跟随通话）','number'],['procall','允许主动来电','boolean']];
 var OUT_F=['maxContinues','maxTokens','toolRounds','btCap','wsRounds'];
 function outRows(rows){var o=null;try{if(typeof _out!=='undefined'&&_out)o=_out}catch(e){}if(!o)return;OUT_F.forEach(function(k){var v=o[k];v=(v==null||v==='')?(k==='maxContinues'?3:k==='toolRounds'?2:k==='wsRounds'?3:k==='btCap'?4:0):Number(v);if(!isFinite(v))v=0;rows.push({path:'out.'+k,val:v,type:'number'})})}/* 手机端：输出与续写 / 工具调用（apiSettings.outputSettings） */
 var PERAI_F={traces:'能查我的行迹（Map → 行迹 → 设置）',hist:'上下文条数（每次携带的最近消息数）',grp:'群聊上下文条数',posts:'读取公开日志篇数（0 不读 / -1 仅提供权限）',hbOff:'不参与定时推送',tone:'语气（语音条：TA 给每条语音条标情绪，默认关）'};
@@ -39244,7 +39255,7 @@ async function write(path,v){var m=mp();
   if(path==='ui.scrollColor'||path==='ui.envColor'||path==='ui.cardShadow'||path==='pay.cardColor'||path==='ui.navIco'||path==='ui.navSel'||path==='ui.navBar'||path==='ui.navFoot'||path==='ui.navDisc'||path==='ui.deskIco'||path==='ui.vinylColor'||path==='ui.calLine'||path==='ui.cvhAlpha'||path==='ui.cvhBlur'||path==='ui.feedAlpha'||path==='ui.feedBlur'||path==='ui.roomAlpha'||path==='ui.roomBlur'){if(!m)throw new Error('设置未加载');if(path==='pay.cardColor'){m.pay=m.pay||{on:false,cap:200,payees:[]};if(v)m.pay.cardColor=v;else delete m.pay.cardColor}else{m.ui=m.ui||{};var uk=path.slice(3);if(v===''||v===false||v==null)delete m.ui[uk];else m.ui[uk]=v}await save();applyAll();try{if(window._ibVisual3){window._ibVisual3.apply();window._ibVisual3.draw()}}catch(e){}return}
   if(path.indexOf('ui.gz.')===0){if(!m)throw new Error('设置未加载');var zk=path.slice(6);m.ui=m.ui||{};var g=Object.assign({},(m.ui.gz&&typeof m.ui.gz==='object')?m.ui.gz:{});if(v)g[zk]=v;else delete g[zk];if(Object.keys(g).length)m.ui.gz=g;else delete m.ui.gz;await save();applyAll();try{if(typeof _uvGzDraw==='function')_uvGzDraw()}catch(e){}return}/* v265-p：分区玻璃换新对象再落库（主题方案槽存的是同一引用，就地改会连方案一起改），卡上色盘随之重画 */
   if(path.indexOf('api.')===0){var pa=path.slice(4),ix=pa.indexOf('.'),id=pa.slice(0,ix),f=pa.slice(ix+1);var c=cfgsLive().filter(function(x){return x.id===id})[0];if(!c)throw new Error('没有这个 API');if(f==='temperature'){v=Math.max(0,Math.min(2,Number(v)))}if(f==='thinkingEnabled'||f==='thinkNote'){var on9=(v===true||v==='true'||v===1||v==='1'),isN9=(f==='thinkNote');if(on9){c.thinkingEnabled=true;c.thinkNote=isN9}else if(!!(c.thinkingEnabled&&c.thinkNote)===isN9){c.thinkingEnabled=false;c.thinkNote=false}}else c[f]=v;await dbPut('apiConfigs',c);try{if(typeof renderFriends==='function')renderFriends()}catch(e){}try{if(typeof renderApiList==='function')renderApiList()}catch(e){}return}
-  if(path.indexOf('call.')===0){var pc=path.slice(5),ic=pc.indexOf('.'),cid=pc.slice(0,ic),cf=pc.slice(ic+1);if(cf==='vbLang'&&['','en','ja','ko','yue'].indexOf(String(v))<0)throw new Error('语音条语言只能是空 / en / ja / ko / yue');await loadCALL();var pp=_ibcsP(cid);pp[cf]=(cf==='vbLang')?String(v||''):(v?1:0);await saveCALL();return}
+  if(path.indexOf('call.')===0){var pc=path.slice(5),ic=pc.indexOf('.'),cid=pc.slice(0,ic),cf=pc.slice(ic+1);if(cf==='vbLang'&&['','en','ja','ko','yue'].indexOf(String(v))<0)throw new Error('语音条语言只能是空 / en / ja / ko / yue');await loadCALL();var pp=_ibcsP(cid);pp[cf]=(cf==='vbLang'||cf==='vbModel'||cf==='vbVoice')?String(v||''):((cf==='vbRate')?(Math.max(0.5,Math.min(2,parseFloat(v)||0))):(v?1:0));await saveCALL();return}
   if(path.indexOf('out.')===0){var ko=path.slice(4);if(typeof loadOUT!=='function')throw new Error('这项在本机不可用');await loadOUT();if(ko==='maxContinues')_out.maxContinues=Math.max(0,Math.min(10,parseInt(v,10)||0));else if(ko==='maxTokens')_out.maxTokens=Math.max(0,parseInt(v,10)||0);else if(ko==='toolRounds')_out.toolRounds=Math.max(0,Math.min(5,parseInt(v,10)||0));else if(ko==='btCap')_out.btCap=Math.max(0,Math.min(10,parseInt(v,10)||0));else if(ko==='wsRounds')_out.wsRounds=Math.max(0,Math.min(10,parseInt(v,10)||0));else throw new Error('设置表里没有 '+path);await dbPut('apiSettings',_out);return}
   if(path.indexOf('local.')===0){var k=path.slice(6);try{localStorage.setItem(k,typeof v==='boolean'?(v?'1':'0'):String(v))}catch(e){}if(k==='ib_reduce'){if(m){m.ui=m.ui||{};m.ui.reduce=!!v}document.body.classList.toggle('ib-reduce',!!v)}}
   else{if(!m)throw new Error('设置未加载');var ps=path.split('.'),o=m;for(var i=0;i<ps.length-1;i++){o[ps[i]]=o[ps[i]]||{};o=o[ps[i]]}o[ps[ps.length-1]]=v;if(path==='ui.reduce'){try{localStorage.setItem('ib_reduce',v?'1':'0')}catch(e){}document.body.classList.toggle('ib-reduce',!!v)}}
