@@ -7034,6 +7034,7 @@ self.addEventListener(&#x27;fetch&#x27;,function(e){
 <input type="file" id="mem-import-file" accept=".json,application/json" hidden>
 <input type="file" id="img-file" accept="image/*" hidden>
 <input type="file" id="chat-img-file" accept="image/*,video/*" multiple hidden>
+<input type="file" id="chat-cam-file" accept="image/*" capture="environment" hidden>
 <input type="file" id="chat-doc-file" accept=".txt,.text,.md,.markdown,.mdx,.rst,.adoc,.org,.tex,.bib,.js,.mjs,.cjs,.tsx,.jsx,.vue,.svelte,.astro,.json,.jsonc,.json5,.ndjson,.csv,.tsv,.psv,.xml,.xsd,.xsl,.html,.htm,.xhtml,.css,.scss,.sass,.less,.styl,.py,.pyi,.ipynb,.java,.kt,.kts,.scala,.groovy,.c,.h,.cpp,.hpp,.cc,.hh,.cxx,.m,.mm,.cs,.go,.rs,.rb,.erb,.php,.swift,.dart,.lua,.pl,.pm,.r,.jl,.hs,.ml,.ex,.exs,.erl,.clj,.f90,.f95,.for,.pas,.vb,.asm,.s,.v,.sv,.vhd,.sql,.psql,.graphql,.gql,.proto,.sh,.bash,.zsh,.fish,.bat,.cmd,.ps1,.psm1,.awk,.sed,.yaml,.yml,.log,.ini,.cfg,.conf,.config,.toml,.env,.properties,.plist,.reg,.gitignore,.gitattributes,.editorconfig,.dockerfile,.dockerignore,.makefile,.mk,.cmake,.gradle,.podspec,.lock,.srt,.vtt,.ass,.ssa,.lrc,.sub,.geojson,.kml,.gpx,.dot,.mermaid,.mmd,.puml,.diff,.patch,.eml,.vcf,.ics" multiple hidden><!-- v49g-m：类型表对齐电脑端 v46 文本类全集；富格式（PDF/Word/EPUB 等）依赖电脑端解析库，手机端不收 -->
 <div class="mio-ov" id="mio-ov" hidden><!-- v81-m r11：数据导入/导出工作台（照电脑端 io-ov 逻辑，任务 17） -->
   <div class="mio-box">
@@ -12207,7 +12208,8 @@ function drawAttach(){try{setTimeout(_cvBtnModeM,0)}catch(e){}
 }
 document.getElementById('cv-plus').addEventListener('click',()=>{
   const _it=[
-    {label:"发送图片 / 视频",fn:()=>{if(_pendImgs.length>=_IB_IMG_MAX){toast(String("一次最多 {N} 个").split('{N}').join(_IB_IMG_MAX));return}document.getElementById('chat-img-file').click()}}/* 手机端 v875：照片、视频、实况都从这一项选 */
+    {label:"发送图片 / 视频",fn:()=>{if(_pendImgs.length>=_IB_IMG_MAX){toast(String("一次最多 {N} 个").split('{N}').join(_IB_IMG_MAX));return}document.getElementById('chat-img-file').click()}}/* 手机端 v875：照片、视频、实况都从这一项选 */,
+    {label:"拍照",fn:()=>{if(_pendImgs.length>=_IB_IMG_MAX){toast(String("一次最多 {N} 个").split('{N}').join(_IB_IMG_MAX));return}document.getElementById('chat-cam-file').click()}}/* 实拍：capture 拉系统相机，拍完照样压缩成待发图片 */
   ];
   try{if(window.IBMap)_it.push({label:'发送位置',fn:()=>{IBMap.sendLoc()}})}catch(e){}
   _it.push({label:'发送文件（文本类）',fn:()=>{if(_pendFiles.length>=8){toast('一次最多 8 个文件');return}document.getElementById('chat-doc-file').click()}});
@@ -12234,6 +12236,13 @@ document.getElementById('chat-doc-file').addEventListener('change',async e=>{
     /* v415-p：附件全文已经在消息里，不再另存一份进 uploadedFiles（两端都不读它） */
     _pendFiles.push({fileId:rec.id,name:rec.name,size:rec.size,text:text});
   }
+  drawAttach();
+});
+document.getElementById('chat-cam-file').addEventListener('change',async e=>{
+  const fs=[...e.target.files];e.target.value='';
+  if(!fs.length)return;
+  if(_pendImgs.length>=_IB_IMG_MAX){toast(String("一次最多 {N} 个").split('{N}').join(_IB_IMG_MAX));return}
+  for(const f of fs){try{_pendImgs.push(await compressImg(f,1280,0.82))}catch(err){toast('图片读取失败')}}
   drawAttach();
 });
 document.getElementById('chat-img-file').addEventListener('change',async e=>{
