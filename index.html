@@ -36258,6 +36258,23 @@ try{window._IBCALL=IBCALL}catch(e){}
 
 var IBVB=(function(){
   var sty=false,cache={},cur=null;
+  /* 云端语音条落盘缓存（IndexedDB）：同一条、同一配置合成过一次，重开页面也不再重复合成 */
+  var VC_DB=null,VC_OPEN=null,VC_MAX=400;
+  function vcDb(){if(VC_DB)return Promise.resolve(VC_DB);if(VC_OPEN)return VC_OPEN;
+    VC_OPEN=new Promise(function(res){try{
+      var q=indexedDB.open('IB_VBVoice',1);
+      q.onupgradeneeded=function(){try{var os=q.result.createObjectStore('vb');os.createIndex('by_t','t')}catch(e){}};
+      q.onsuccess=function(){VC_DB=q.result;try{VC_DB.onversionchange=function(){try{VC_DB.close()}catch(e){}};VC_DB.onclose=function(){VC_DB=null}}catch(e){}res(VC_DB)};
+      q.onerror=function(){res(null)};q.onblocked=function(){res(null)}
+    }catch(e){res(null)}});return VC_OPEN}
+  function vcGet(k){return vcDb().then(function(db){if(!db)return null;return new Promise(function(res){
+    try{var rq=db.transaction('vb','readonly').objectStore('vb').get(k);rq.onsuccess=function(){res((rq.result&&rq.result.d)?rq.result:null)};rq.onerror=function(){res(null)}}catch(e){res(null)}})}).catch(function(){return null})}
+  function vcPut(k,ab){return vcDb().then(function(db){if(!db||!ab)return 0;return new Promise(function(res){
+    try{var tx=db.transaction('vb','readwrite');tx.objectStore('vb').put({d:ab,t:Date.now()},k);tx.oncomplete=function(){res(1)};tx.onerror=function(){res(0)}}catch(e){res(0)}})}).then(function(ok){if(ok)vcTrim();return ok}).catch(function(){return 0})}
+  function vcTrim(){try{vcDb().then(function(db){if(!db)return;var st=db.transaction('vb','readwrite').objectStore('vb');var c=st.count();
+    c.onsuccess=function(){var n=c.result||0;if(n<=VC_MAX)return;var cur=st.index('by_t').openCursor(),drop=n-VC_MAX;
+      cur.onsuccess=function(){var cu=cur.result;if(!cu||drop<=0)return;try{cu.delete()}catch(e){};drop--;cu.continue()}}})}catch(e){}}
+
   function ensureSty(){
     if(sty)return;sty=true;
     try{var st=document.createElement('style');st.id='ibvb-style';st.textContent=''
@@ -36305,8 +36322,16 @@ var IBVB=(function(){
     var vol=Math.max(0.1,Math.min(1,parseFloat(eff.vol)||1));
     if(eff.tts==='cloud'&&typeof window.cloudFetchTTS==='function'){
       try{
-        var key=String(eff.provider||'')+'|'+String(eff.voice||'')+'|'+String(eff.model||'')+'|'+lg+'|'+String(eff.rate||1)+'|'+text.length;
+        var key=String(eff.provider||'')+'|'+String(eff.voice||'')+'|'+String(eff.model||'')+'|'+lg+'|'+String(eff.rate||1)+'|'+String(eff.gid||'')+'|'+text;
         var hit=cache[msgId];var url=(hit&&hit.key===key)?hit.url:null;
+        if(!url){
+          var _ck=null;try{_ck=await vcGet(key)}catch(e){}
+          if(_ck&&_ck.d&&_ck.d.byteLength>=200){
+            if(hit&&hit.url){try{URL.revokeObjectURL(hit.url)}catch(e){}}
+            url=URL.createObjectURL(new Blob([_ck.d],{type:'audio/mpeg'}));
+            cache[msgId]={key:key,url:url};
+          }
+        }
         if(!url){
           el.dataset.st='load';
           var ab=await window.cloudFetchTTS(text,eff,null,lg);
@@ -36314,6 +36339,7 @@ var IBVB=(function(){
           if(hit&&hit.url){try{URL.revokeObjectURL(hit.url)}catch(e){}}
           url=URL.createObjectURL(new Blob([ab],{type:'audio/mpeg'}));
           cache[msgId]={key:key,url:url};
+          try{vcPut(key,ab)}catch(e){}
         }
         var a=new Audio(url);a.volume=vol;
         try{if(/^(el|ali)$/.test(String(eff.provider||'oai'))){var rr=Math.max(0.5,Math.min(2,parseFloat(eff.rate)||1));if(rr!==1)a.playbackRate=rr}}catch(e){}
