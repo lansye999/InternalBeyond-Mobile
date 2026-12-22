@@ -34746,6 +34746,19 @@ async function _ibclSaveMemM(btn,m){
     btn.textContent='Saved ✓';toast('通话记忆已生成：'+mem.title+'（'+cfgName(gen)+' 执笔）');
     try{redrawMsg(m)}catch(e){}
   }catch(e){btn.disabled=false;btn.textContent='Save memory';toast('生成记忆失败：'+String((e&&e.message)||e).slice(0,60))}}
+function _vbApply(eff){/* 语音条：把语音条自己的服务商 / EP / Key / GroupId / 模型 / 音色 / 语速覆盖到通话 eff 上，空的字段仍用通话 */
+  if(!eff)return eff;
+  var op=eff.provider||'';
+  if(eff.vbProv){if(eff.vbProv!==op){eff.tts='cloud';eff.provider=eff.vbProv;eff.ep='';eff.key='';eff.gid='';}eff.tts='cloud';}
+  else if(eff.vbKey||eff.vbEp||eff.vbGid){eff.tts='cloud';}
+  if(eff.vbEp)eff.ep=eff.vbEp;
+  if(eff.vbKey)eff.key=eff.vbKey;
+  if(eff.vbGid)eff.gid=eff.vbGid;
+  if(eff.vbVoice)eff.voice=eff.vbVoice;
+  if(eff.vbModel)eff.model=eff.vbModel;
+  if(eff.vbRate)eff.rate=eff.vbRate;
+  return eff;
+}
 function _callEffMerge(cs,fid){
   cs=cs||{};
   var p=fid&&cs.perApi&&cs.perApi[fid];
@@ -34756,6 +34769,10 @@ function _callEffMerge(cs,fid){
   base.vbVoice=(p&&p.vbVoice)?String(p.vbVoice).trim():'';
   base.vbModel=(p&&p.vbModel)?String(p.vbModel).trim():'';
   base.vbRate=(p&&p.vbRate&&isFinite(parseFloat(p.vbRate))&&parseFloat(p.vbRate)>0)?Math.max(0.5,Math.min(2,parseFloat(p.vbRate))):0;
+  base.vbProv=(p&&p.vbProv)?String(p.vbProv).trim():'';
+  base.vbEp=(p&&p.vbEp)?String(p.vbEp).trim():'';
+  base.vbKey=(p&&p.vbKey)?String(p.vbKey).trim():'';
+  base.vbGid=(p&&p.vbGid)?String(p.vbGid).trim():'';
   return base;
 }
 /* ═══ 手机端：语音通话（Call）模块 ═══ */
@@ -36322,7 +36339,7 @@ var IBVB=(function(){
     var vol=Math.max(0.1,Math.min(1,parseFloat(eff.vol)||1));
     if(eff.tts==='cloud'&&typeof window.cloudFetchTTS==='function'){
       try{
-        var key=String(eff.provider||'')+'|'+String(eff.voice||'')+'|'+String(eff.model||'')+'|'+lg+'|'+String(eff.rate||1)+'|'+String(eff.gid||'')+'|'+text;
+        var key=String(eff.provider||'')+'|'+String(eff.voice||'')+'|'+String(eff.model||'')+'|'+lg+'|'+String(eff.rate||1)+'|'+String(eff.gid||'')+'|'+String(eff.ep||'')+'|'+(String(eff.key||'').length)+'|'+text;/* 语音条可单独配 EP/Key，换端点不串缓存 */
         var hit=cache[msgId];var url=(hit&&hit.key===key)?hit.url:null;
         if(!url){
           var _ck=null;try{_ck=await vcGet(key)}catch(e){}
@@ -36393,10 +36410,7 @@ var IBVB=(function(){
       if(el.dataset.st==='play'||el.dataset.st==='load'){stop();return}
       stop();
       try{
-        var eff=_callEffMerge(await loadCALL(true),(m&&m.friendId)||'');
-        if(eff.vbVoice)eff.voice=eff.vbVoice;
-        if(eff.vbModel)eff.model=eff.vbModel;
-        if(eff.vbRate)eff.rate=eff.vbRate;
+        var eff=_vbApply(_callEffMerge(await loadCALL(true),(m&&m.friendId)||''));
         var lg=hasTx?(eff.vbLang||''):'';
         var text=hasTx?vb.t:plain(m);
         if(!text){toast('这条消息没有可朗读的内容');return}
@@ -36798,7 +36812,7 @@ function _ibcsOpenDetail(c){/* 手机端：#1 每 AI 独立配置详情页（返
     +'<div class="card fx-card"><div class="fx-ico"><svg viewBox="0 0 24 24"><path d="M4 10.2v3.6M8 7.4v9.2M12 4.6v14.8M16 7.4v9.2M20 10.2v3.6"/></svg></div><div class="ibcs-seg" id="ibcs-d-seg"><button type="button" data-u="0">跟随全局</button><button type="button" data-u="1">单独配置</button></div><div id="ibcs-d-voice"></div></div>'
     +'<div class="sec-label">TA 的开关</div>'
     +'<div class="card fx-card"><div id="ibcs-d-vb"></div><div id="ibcs-d-pc"></div><div id="ibcs-d-rec"></div></div>'/* 手机端：②三卡合一 */
-    +'<p class="ov2-hint">语音条使用 TA 当前生效的声音。改朗读语言或语音条设置后，TA 的下一条消息重建一次提示缓存。</p>';
+    +'<p class="ov2-hint">语音条使用 TA 当前生效的声音；服务商、Endpoint、Key、模型、音色、语速都可单独设，留空就跟随通话。改朗读语言或语音条设置后，TA 的下一条消息重建一次提示缓存。</p>';
   d.querySelector('.ibcs-back').addEventListener('click',function(){_ibcsCloseDetail(false)});
   _ibcsDetVoice(c.id);
   _ibcsDetVb(c.id);
@@ -36828,6 +36842,10 @@ function _ibcsDetVb(fid){
    +'<div class="f-group" style="margin:12px 0 0"><label>语音条语言</label><div class="sel"><select id="ibcs-d-vblang"><option value="">原声（播放消息本身）</option><option value="en">English（气泡中文，语音条英语）</option><option value="ja">日本語（气泡中文，语音条日语）</option><option value="ko">한국어（气泡中文，语音条韩语）</option><option value="yue">粵語（气泡中文，语音条粤语）</option></select></div></div>'
    +'<div class="f-row" style="margin:12px 0 0"><div class="f-group"><label>语音条模型</label><input id="ibcs-d-vbmodel" placeholder="留空＝跟随通话"></div><div class="f-group"><label>语音条音色</label><input id="ibcs-d-vbvoice" placeholder="留空＝跟随通话"></div></div>'
    +'<div class="f-group" style="margin:12px 0 0"><label>语音条语速</label><div class="sel"><select id="ibcs-d-vbrate"><option value="">跟随通话</option><option value="0.85">0.85×</option><option value="0.9">0.9×</option><option value="1">1×</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></div></div>'
+   +'<div class="f-group" style="margin:12px 0 0"><label>语音条服务商</label><div class="sel"><select id="ibcs-d-vbprov"><option value="">跟随通话</option><option value="oai">OpenAI 兼容（SiliconFlow / OpenAI / 自建网关）</option><option value="el">ElevenLabs</option><option value="mm">MiniMax</option><option value="az">Azure 微软语音</option><option value="ali">阿里云 Qwen-TTS</option><option value="doubao">豆包（火山引擎语音）</option></select></div></div>'
+   +'<div class="f-group" style="margin:12px 0 0"><label>语音条 Endpoint</label><input id="ibcs-d-vbep" placeholder="留空＝跟随通话"></div>'
+   +'<div class="f-group" style="margin:12px 0 0"><label>语音条 API Key</label><input id="ibcs-d-vbkey" type="password" autocomplete="off" placeholder="留空＝跟随通话"></div>'
+   +'<div class="f-group" style="margin:12px 0 0" id="ibcs-d-vbgidw"><label>语音条 GroupId（MiniMax 选填）</label><input id="ibcs-d-vbgid" placeholder="留空＝跟随通话"></div>'
    +'<button class="btn wide" type="button" id="ibcs-d-vbtest" style="margin:10px 0 12px">试听语音条</button>';
   const sw=box.querySelector('#ibcs-d-vbon');sw2(sw,!!p.vbOn);
   sw.addEventListener('click',async function(){
@@ -36842,9 +36860,16 @@ function _ibcsDetVb(fid){
   });
   const vbM=box.querySelector('#ibcs-d-vbmodel');if(vbM){vbM.value=p.vbModel||'';vbM.addEventListener('change',async function(e2){await loadCALL();const pp=_ibcsP(fid);pp.vbModel=String(e2.target.value||'').trim();await saveCALL();toast(pp.vbModel?'语音条模型已单独设置（下一条消息重建一次缓存）':'语音条模型恢复跟随通话')})}
   const vbV=box.querySelector('#ibcs-d-vbvoice');if(vbV){vbV.value=p.vbVoice||'';vbV.addEventListener('change',async function(e2){await loadCALL();const pp=_ibcsP(fid);pp.vbVoice=String(e2.target.value||'').trim();await saveCALL();toast(pp.vbVoice?'语音条音色已单独设置（下一条消息重建一次缓存）':'语音条音色恢复跟随通话')})}
+  const vbP=box.querySelector('#ibcs-d-vbprov'),vbGW=box.querySelector('#ibcs-d-vbgidw');
+  const vbVis=function(){if(vbGW)vbGW.style.display=(vbP&&vbP.value==='mm')?'':'none'};
+  if(vbP){vbP.value=/^(oai|el|mm|az|ali|doubao)$/.test(String(p.vbProv||''))?p.vbProv:'';vbP.addEventListener('change',async function(e2){await loadCALL();const pp=_ibcsP(fid);pp.vbProv=String(e2.target.value||'');await saveCALL();vbVis();toast(pp.vbProv?'语音条服务商已单独设置（换服务商时模型和音色也要填语音条自己的）':'语音条服务商恢复跟随通话')})}
+  const vbE=box.querySelector('#ibcs-d-vbep');if(vbE){vbE.value=p.vbEp||'';vbE.addEventListener('change',async function(e2){await loadCALL();const pp=_ibcsP(fid);pp.vbEp=String(e2.target.value||'').trim();await saveCALL();toast(pp.vbEp?'语音条 Endpoint 已单独设置':'语音条 Endpoint 恢复跟随通话')})}
+  const vbK=box.querySelector('#ibcs-d-vbkey');if(vbK){vbK.value=p.vbKey||'';vbK.addEventListener('change',async function(e2){await loadCALL();const pp=_ibcsP(fid);pp.vbKey=String(e2.target.value||'').trim();await saveCALL();toast(pp.vbKey?'语音条 API Key 已单独设置':'语音条 API Key 恢复跟随通话')})}
+  const vbG=box.querySelector('#ibcs-d-vbgid');if(vbG){vbG.value=p.vbGid||'';vbG.addEventListener('change',async function(e2){await loadCALL();const pp=_ibcsP(fid);pp.vbGid=String(e2.target.value||'').trim();await saveCALL();toast(pp.vbGid?'语音条 GroupId 已单独设置':'语音条 GroupId 恢复跟随通话')})}
+  vbVis();
   const vbR=box.querySelector('#ibcs-d-vbrate');if(vbR){vbR.value=p.vbRate?String(p.vbRate):'';vbR.addEventListener('change',async function(e2){await loadCALL();const pp=_ibcsP(fid);pp.vbRate=e2.target.value?Math.max(0.5,Math.min(2,parseFloat(e2.target.value)||1)):0;await saveCALL();toast(pp.vbRate?'语音条语速已单独设置':'语音条语速恢复跟随通话')})}
   box.querySelector('#ibcs-d-vbtest').addEventListener('click',async function(){
-    await loadCALL();const eff=_callEffMerge(_callS,fid);if(eff.vbVoice)eff.voice=eff.vbVoice;if(eff.vbModel)eff.model=eff.vbModel;if(eff.vbRate)eff.rate=eff.vbRate;const lg=eff.vbLang||'';
+    await loadCALL();const eff=_vbApply(_callEffMerge(_callS,fid));const lg=eff.vbLang||'';
     const SAMP={'':'你好呀，这就是语音条的效果。',en:'Hey, this is how the voice memo sounds.',ja:'ねえ、ボイスメッセージはこんな感じだよ。',ko:'안녕, 음성 메시지는 이런 느낌이야.',yue:'喂，呢个就係语音条嘅效果啦。'};
     try{if(window.IBVB&&IBVB.say)IBVB.say(SAMP[lg]||SAMP[''],eff,lg);else toast('语音条播放器未就绪')}catch(e){toast('试听失败')}
   });
@@ -38838,11 +38863,12 @@ window._ibSingTTS=async function(s,cs,signal){s=String(s||'');if(!cs||cs.provide
   var tm=tn?'【语气：'+tn+'】':'',bufs=[];for(var q=0;q<seg.length;q++)bufs.push(await window.cloudFetchTTS(seg[q].s?'[sings]'+seg[q].t+'[sings]':tm+seg[q].t,cs,signal));
   if(bufs.length===1)return bufs[0];var c=window._ibMp3Cat(bufs);if(c)return c.buf;
   var tot=0,o=0,u;bufs.forEach(function(b){tot+=b.byteLength});u=new Uint8Array(tot);bufs.forEach(function(b){u.set(new Uint8Array(b),o);o+=b.byteLength});return u.buffer};/* 拼不了就原样接上 */
+function vbElGenFor(id){try{var eff=(typeof _callEffMerge==='function')?_callEffMerge(CS||{},id):CS;if(eff){if(typeof _vbApply==='function')eff=_vbApply(Object.assign({},eff));if(eff&&eff.tts==='cloud'&&eff.provider==='el')return window._ibElGenM(eff.model||'eleven_multilingual_v2')}}catch(e){}return 0}/* 语音条用的声音是不是 ElevenLabs v3 / v4（按语音条自己的服务商算） */
 function elGenFor(id){try{var eff=(typeof _callEffMerge==='function')?_callEffMerge(CS||{},id):CS;if(eff&&eff.tts==='cloud'&&eff.provider==='el')return window._ibElGenM(eff.model||'eleven_multilingual_v2')}catch(e){}return 0}/* 这位 TA 现在用的声音是不是 ElevenLabs v3 / v4 */
 var CS=null;function csRefresh(){try{if(typeof loadCALL==='function'){var p=loadCALL();if(p&&p.then)p.then(function(cs){if(cs)CS=cs}).catch(function(){})}}catch(e){}}csRefresh();setTimeout(csRefresh,2500);
 function _toneOn9(id){try{if(_mp&&_mp.perAi&&_mp.perAi[id]&&_mp.perAi[id].tone)return true}catch(e){}try{if(CS&&CS.perApi&&CS.perApi[id]&&CS.perApi[id].tone)return true}catch(e){}return false}
 async function csWrite(id,on){try{var cs=await loadCALL();if(cs){cs.perApi=cs.perApi||{};cs.perApi[id]=cs.perApi[id]||{use:0};if(on)cs.perApi[id].tone=1;else delete cs.perApi[id].tone;CS=cs}}catch(e){}try{var r=null;try{r=await dbGet('apiSettings','callSettings')}catch(e){}if(r&&typeof r==='object'){r.perApi=r.perApi||{};r.perApi[id]=r.perApi[id]||{use:0};if(on)r.perApi[id].tone=1;else delete r.perApi[id].tone;await dbPut('apiSettings',r)}else if(on){var o={};o[id]={use:0,tone:1};await dbPut('apiSettings',{id:'callSettings',perApi:o})}}catch(e){}}
-window._ibToneClause=function(c){csRefresh();try{var id=c&&c.id;if(!id||!_toneOn9(id))return ''}catch(e){return ''}return '\n\n【语气】用户为你开启了语气：语音条一律用包裹写法 <ibvoice>【语气：X】这句话的原文</ibvoice>（不再用自闭合的 <ibvoice/>），X 从这十八个里选一个：平静、温柔、开心、撒娇、难过、生气、惊讶、耳语、困倦、心疼、逗你、得意、吃醋、闹别扭、慌乱、感动、犹豫、认真。这个标记只给合成端，气泡和原文面板不显示；X 这个词只写在标记里，不要再写进原文。\n选语气前先想这一句的情绪——同样的话换个说法，感觉就不同，语气跟着你们此刻的状态走。原文里可以自然地用口语语气词（嗯……、唔？、啊……、诶？、哎……），短句前垫一下更像真人说话；但语气词是调料，不必每句都垫，也别连着几条用同一个，用成口头禅就什么也不代表了。停顿交给标点：省略号拖一下，破折号是话断了，问号带点不确定。夜里或对方困了，句子短一些、轻一些，结尾往下落，不用感叹号。其余语音条规则不变。'+(elGenFor(id)>=3?'\n句中声音：你现在的声音能演出句中的声音和语气变化。在那一下发生的位置插一个标记，两种写法都可以：一是用中文名，如【笑】【轻笑】【偷笑】【憋笑】【叹气】【呼气】【吸气】【倒吸气】【清嗓子】【打哈欠】【吸鼻子】【哽咽】【停顿】【亲一下】【哼】【唱】；二是用【声：英文描述】自己写，描述声音听起来怎样，可以把两三个词组在一起，如【声：whispering, half laughing】【声：voice softening】【声：sleepy, slow】。只写声音，不写表情和动作（smiles、nods 这类念不出来）。一句最多一个，一条最多三个，不是每条都要有。插了标记就别再在文字里写同一个声音（插了【笑】就不写「哈哈」），不然会响两次。【哼】是轻轻哼一下调子；【唱】是实验性的，插在一句开头，这一句会尽量唱出来，只在真想唱、或对方让你唱时用，那句写短、好唱。这些标记只给合成端，不显示、不念出来。':'')};/* v326-p：声音是 ElevenLabs v3 / v4 时才给句中声音；换了引擎这位 TA 的提示缓存重建一次 */
+window._ibToneClause=function(c){csRefresh();try{var id=c&&c.id;if(!id||!_toneOn9(id))return ''}catch(e){return ''}return '\n\n【语气】用户为你开启了语气：语音条一律用包裹写法 <ibvoice>【语气：X】这句话的原文</ibvoice>（不再用自闭合的 <ibvoice/>），X 从这十八个里选一个：平静、温柔、开心、撒娇、难过、生气、惊讶、耳语、困倦、心疼、逗你、得意、吃醋、闹别扭、慌乱、感动、犹豫、认真。这个标记只给合成端，气泡和原文面板不显示；X 这个词只写在标记里，不要再写进原文。\n选语气前先想这一句的情绪——同样的话换个说法，感觉就不同，语气跟着你们此刻的状态走。原文里可以自然地用口语语气词（嗯……、唔？、啊……、诶？、哎……），短句前垫一下更像真人说话；但语气词是调料，不必每句都垫，也别连着几条用同一个，用成口头禅就什么也不代表了。停顿交给标点：省略号拖一下，破折号是话断了，问号带点不确定。夜里或对方困了，句子短一些、轻一些，结尾往下落，不用感叹号。其余语音条规则不变。'+(vbElGenFor(id)>=3?'\n句中声音：你现在的声音能演出句中的声音和语气变化。在那一下发生的位置插一个标记，两种写法都可以：一是用中文名，如【笑】【轻笑】【偷笑】【憋笑】【叹气】【呼气】【吸气】【倒吸气】【清嗓子】【打哈欠】【吸鼻子】【哽咽】【停顿】【亲一下】【哼】【唱】；二是用【声：英文描述】自己写，描述声音听起来怎样，可以把两三个词组在一起，如【声：whispering, half laughing】【声：voice softening】【声：sleepy, slow】。只写声音，不写表情和动作（smiles、nods 这类念不出来）。一句最多一个，一条最多三个，不是每条都要有。插了标记就别再在文字里写同一个声音（插了【笑】就不写「哈哈」），不然会响两次。【哼】是轻轻哼一下调子；【唱】是实验性的，插在一句开头，这一句会尽量唱出来，只在真想唱、或对方让你唱时用，那句写短、好唱。这些标记只给合成端，不显示、不念出来。':'')};/* v326-p：声音是 ElevenLabs v3 / v4 时才给句中声音；换了引擎这位 TA 的提示缓存重建一次 */
 window._ibToneCallClause=function(c){try{var id=c&&c.id;if(!id||!_toneOn9(id))return ''}catch(e){return ''}return '\n\n【语气·通话】通话里你说的每一句开头也标一个【语气：X】（十八种之一，写法同语音条），标记只给合成端，不会显示、不会念出来。开口先短短接住对方，再往下说；夜里轻一些。'+(elGenFor(id)>=3?'句中声音同语音条（中文名或【声：英文描述】），一句最多一个。':'')};
 try{var _md0=mdRenderHtml;mdRenderHtml=function(t){try{if(typeof t==='string'&&t.indexOf('【')!==-1)t=window._ibReactStripM(t)}catch(e){}/* v326-p：句中声音一起洗 */var args=Array.prototype.slice.call(arguments);args[0]=t;return _md0.apply(this,args)}}catch(e){}/* 气泡与通话文字稿里洗掉语气标记 */
 var CUR=null,LASTFID=null;
@@ -39274,7 +39300,7 @@ function friendly(lb,v){var head=lb.split('：')[0].split('（')[0],name=head.re
   if(!hit&&vs==='空')hit='默认';if(!hit&&WORD[vs])hit=WORD[vs];
   return name+'＝'+(hit||(vs+(unit&&/^-?\d+(\.\d+)?$/.test(vs)?unit:'')))}/* 设置清单用：值翻成人话、不露路径 */
 var API_F=[['temperature','温度（0-2）','number'],['streaming','流式回复','boolean'],['thinkingEnabled','启用思路笔记','boolean'],['thinkNote',"启用内心独白",'boolean'],['promptCache','提示缓存','boolean'],['cacheTtl1h','缓存保留 1 小时','boolean'],['vision','图像识别','boolean'],['webSearch','联网搜索','boolean'],['memWrite','记忆库写入','boolean'],['imageGen','图像生成','boolean'],['autoMem','Auto Memory','boolean']];
-var CALL_F=[['vbOn','语音条','boolean'],['vbLang','语音条语言：空=原声 / en / ja / ko / yue','string'],['vbModel','语音条模型（空=跟随通话）','string'],['vbVoice','语音条音色（空=跟随通话）','string'],['vbRate','语音条语速（0=跟随通话）','number'],['procall','允许主动来电','boolean']];
+var CALL_F=[['vbOn','语音条','boolean'],['vbLang','语音条语言：空=原声 / en / ja / ko / yue','string'],['vbProv','语音条服务商：空=跟随通话 / oai=OpenAI兼容 / el=ElevenLabs / mm=MiniMax / az=Azure / ali=阿里云 / doubao=豆包','string'],['vbEp','语音条 Endpoint（空=跟随通话）','string'],['vbKey','语音条 API Key（空=跟随通话）','string'],['vbGid','语音条 GroupId（空=跟随通话）','string'],['vbModel','语音条模型（空=跟随通话）','string'],['vbVoice','语音条音色（空=跟随通话）','string'],['vbRate','语音条语速（0=跟随通话）','number'],['procall','允许主动来电','boolean']];
 var OUT_F=['maxContinues','maxTokens','toolRounds','btCap','wsRounds'];
 function outRows(rows){var o=null;try{if(typeof _out!=='undefined'&&_out)o=_out}catch(e){}if(!o)return;OUT_F.forEach(function(k){var v=o[k];v=(v==null||v==='')?(k==='maxContinues'?3:k==='toolRounds'?2:k==='wsRounds'?3:k==='btCap'?4:0):Number(v);if(!isFinite(v))v=0;rows.push({path:'out.'+k,val:v,type:'number'})})}/* 手机端：输出与续写 / 工具调用（apiSettings.outputSettings） */
 var PERAI_F={traces:'能查我的行迹（Map → 行迹 → 设置）',hist:'上下文条数（每次携带的最近消息数）',grp:'群聊上下文条数',posts:'读取公开日志篇数（0 不读 / -1 仅提供权限）',hbOff:'不参与定时推送',tone:'语气（语音条：TA 给每条语音条标情绪，默认关）'};
@@ -39290,7 +39316,7 @@ async function write(path,v){var m=mp();
   if(path==='ui.scrollColor'||path==='ui.envColor'||path==='ui.cardShadow'||path==='pay.cardColor'||path==='ui.navIco'||path==='ui.navSel'||path==='ui.navBar'||path==='ui.navFoot'||path==='ui.navDisc'||path==='ui.deskIco'||path==='ui.vinylColor'||path==='ui.calLine'||path==='ui.cvhAlpha'||path==='ui.cvhBlur'||path==='ui.feedAlpha'||path==='ui.feedBlur'||path==='ui.roomAlpha'||path==='ui.roomBlur'){if(!m)throw new Error('设置未加载');if(path==='pay.cardColor'){m.pay=m.pay||{on:false,cap:200,payees:[]};if(v)m.pay.cardColor=v;else delete m.pay.cardColor}else{m.ui=m.ui||{};var uk=path.slice(3);if(v===''||v===false||v==null)delete m.ui[uk];else m.ui[uk]=v}await save();applyAll();try{if(window._ibVisual3){window._ibVisual3.apply();window._ibVisual3.draw()}}catch(e){}return}
   if(path.indexOf('ui.gz.')===0){if(!m)throw new Error('设置未加载');var zk=path.slice(6);m.ui=m.ui||{};var g=Object.assign({},(m.ui.gz&&typeof m.ui.gz==='object')?m.ui.gz:{});if(v)g[zk]=v;else delete g[zk];if(Object.keys(g).length)m.ui.gz=g;else delete m.ui.gz;await save();applyAll();try{if(typeof _uvGzDraw==='function')_uvGzDraw()}catch(e){}return}/* v265-p：分区玻璃换新对象再落库（主题方案槽存的是同一引用，就地改会连方案一起改），卡上色盘随之重画 */
   if(path.indexOf('api.')===0){var pa=path.slice(4),ix=pa.indexOf('.'),id=pa.slice(0,ix),f=pa.slice(ix+1);var c=cfgsLive().filter(function(x){return x.id===id})[0];if(!c)throw new Error('没有这个 API');if(f==='temperature'){v=Math.max(0,Math.min(2,Number(v)))}if(f==='thinkingEnabled'||f==='thinkNote'){var on9=(v===true||v==='true'||v===1||v==='1'),isN9=(f==='thinkNote');if(on9){c.thinkingEnabled=true;c.thinkNote=isN9}else if(!!(c.thinkingEnabled&&c.thinkNote)===isN9){c.thinkingEnabled=false;c.thinkNote=false}}else c[f]=v;await dbPut('apiConfigs',c);try{if(typeof renderFriends==='function')renderFriends()}catch(e){}try{if(typeof renderApiList==='function')renderApiList()}catch(e){}return}
-  if(path.indexOf('call.')===0){var pc=path.slice(5),ic=pc.indexOf('.'),cid=pc.slice(0,ic),cf=pc.slice(ic+1);if(cf==='vbLang'&&['','en','ja','ko','yue'].indexOf(String(v))<0)throw new Error('语音条语言只能是空 / en / ja / ko / yue');await loadCALL();var pp=_ibcsP(cid);pp[cf]=(cf==='vbLang'||cf==='vbModel'||cf==='vbVoice')?String(v||''):((cf==='vbRate')?(Math.max(0.5,Math.min(2,parseFloat(v)||0))):(v?1:0));await saveCALL();return}
+  if(path.indexOf('call.')===0){var pc=path.slice(5),ic=pc.indexOf('.'),cid=pc.slice(0,ic),cf=pc.slice(ic+1);if(cf==='vbLang'&&['','en','ja','ko','yue'].indexOf(String(v))<0)throw new Error('语音条语言只能是空 / en / ja / ko / yue');if(cf==='vbProv'&&['','oai','el','mm','az','ali','doubao'].indexOf(String(v))<0)throw new Error('语音条服务商只能是空 / oai / el / mm / az / ali / doubao');await loadCALL();var pp=_ibcsP(cid);pp[cf]=(cf==='vbLang'||cf==='vbModel'||cf==='vbVoice'||cf==='vbProv'||cf==='vbEp'||cf==='vbKey'||cf==='vbGid')?String(v||''):((cf==='vbRate')?(Math.max(0.5,Math.min(2,parseFloat(v)||0))):(v?1:0));await saveCALL();return}
   if(path.indexOf('out.')===0){var ko=path.slice(4);if(typeof loadOUT!=='function')throw new Error('这项在本机不可用');await loadOUT();if(ko==='maxContinues')_out.maxContinues=Math.max(0,Math.min(10,parseInt(v,10)||0));else if(ko==='maxTokens')_out.maxTokens=Math.max(0,parseInt(v,10)||0);else if(ko==='toolRounds')_out.toolRounds=Math.max(0,Math.min(5,parseInt(v,10)||0));else if(ko==='btCap')_out.btCap=Math.max(0,Math.min(10,parseInt(v,10)||0));else if(ko==='wsRounds')_out.wsRounds=Math.max(0,Math.min(10,parseInt(v,10)||0));else throw new Error('设置表里没有 '+path);await dbPut('apiSettings',_out);return}
   if(path.indexOf('local.')===0){var k=path.slice(6);try{localStorage.setItem(k,typeof v==='boolean'?(v?'1':'0'):String(v))}catch(e){}if(k==='ib_reduce'){if(m){m.ui=m.ui||{};m.ui.reduce=!!v}document.body.classList.toggle('ib-reduce',!!v)}}
   else{if(!m)throw new Error('设置未加载');var ps=path.split('.'),o=m;for(var i=0;i<ps.length-1;i++){o[ps[i]]=o[ps[i]]||{};o=o[ps[i]]}o[ps[ps.length-1]]=v;if(path==='ui.reduce'){try{localStorage.setItem('ib_reduce',v?'1':'0')}catch(e){}document.body.classList.toggle('ib-reduce',!!v)}}
